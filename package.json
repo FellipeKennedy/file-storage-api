@@ -1,9 +1,12 @@
 {
-  "name": "encoder-files-api",
+  "name": "file-storage-api",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
+    "db:start": "pg_ctl -D ./database start",
+    "db:stop": "pg_ctl -D ./database stop",
+    "db:status": "pg_ctl -D ./database status",
     "dev:start": "nodemon app.js"
   },
   "keywords": [],
@@ -11,9 +14,11 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.0"
   },
   "devDependencies": {

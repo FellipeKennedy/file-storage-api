@@ -1,0 +1,72 @@
+import { Router } from "express"
+import { createWriteStream } from 'node:fs'
+import { mkdir, unlink } from "node:fs/promises"
+import db from "../../database-connection/connection.js"
+import fileHandler from '../../handlers/fileHandler.js'
+
+const router = Router()
+
+router.post("/files", async (req, res) => {
+  const { handling_success, error, ...infsToRegister } = fileHandler(req)
+
+  if (!handling_success) {
+    return res.status(400).json({
+      status: "error",
+      msg: "missing required headers (x-user-name, x-user-id, x-file-name)"
+    })
+  }
+
+  const userName = infsToRegister.user_name
+  const fileName = infsToRegister.file_name
+  const filePath = `./cloud/${userName}/${fileName}`
+
+  try {
+    await mkdir(`./cloud/${userName}/`, { recursive: true })
+  } catch (err) {
+    return res.status(500).json({
+      status: "error",
+      msg: "failed to initialize storage directory"
+    })
+  }
+
+  const WriteFileStream = createWriteStream(filePath)
+  
+  req.pipe(WriteFileStream)
+
+  WriteFileStream.on("finish", async () => {
+    try {
+      await db.query(
+        "INSERT INTO files(id, user_id, file_name, mime_type, size, path) VALUES ($1, $2, $3, $4, $5, $6)",
+        [
+          infsToRegister.id,
+          infsToRegister.user_id,
+          infsToRegister.file_name,
+          infsToRegister.mime_type,
+          infsToRegister.size,
+          infsToRegister.path
+        ]
+      )
+
+      return res.status(201).json({
+        msg: "File successfully received!",
+        status: "success"
+      })
+    } catch (dbError) {
+      await unlink(filePath).catch(() => {})
+      return res.status(500).json({
+        status: "error",
+        msg: "failed to register file in database"
+      })
+    }
+  })
+
+  WriteFileStream.on("error", async (error) => {
+    await unlink(filePath).catch(() => {})
+    return res.status(500).json({
+      status: "error",
+      msg: "failed to save file"
+    })
+  })
+})
+
+export default router
