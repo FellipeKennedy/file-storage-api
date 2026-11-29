@@ -3,9 +3,11 @@ import e from 'express'
 import db from './database-connection/connection.js'
 import routes from './routes/routes.js'
 import cookieParser from 'cookie-parser';
+import cors from 'cors'
 
 // configurations
 const app = e()
+app.use(cors())
 app.use(e.json())
 app.use(cookieParser())
 app.use(routes)

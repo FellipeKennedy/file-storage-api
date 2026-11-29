@@ -1,15 +1,21 @@
 import { randomUUID } from 'node:crypto'
+import db from '../database-connection/connection.js'
 
-const fileHandler = (request) => {
+const fileHandler = async (request) => {
   try {
-    const user_name = request.get("x-user-name")
-    const user_id = request.get("x-user-id")
-    const file_name = request.get("x-file-name")
+    const query = await db.query("SELECT id, username FROM users WHERE id = $1", [request.user.id])
+    const user = query.rows[0]
+    const user_name = user.username
+    const user_id = user.id
+    const file_name = (request.get("x-file-name") || "")
+      .split(/[\\/]/)
+      .pop()
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
     const mime_type = request.get("content-type") || "application/octet-stream"
     const size = Number(request.get("content-length")) || 0
 
-    if (!user_name || !user_id || !file_name) {
-      throw new Error("missing required file headers (x-user-name, x-user-id, x-file-name)")
+    if (!user_name || !user_id || !file_name || /^\.+$/.test(file_name)) {
+      throw new Error("missing required file headers")
     }
 
     const id = randomUUID()

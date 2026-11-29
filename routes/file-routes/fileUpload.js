@@ -3,16 +3,17 @@ import { createWriteStream } from 'node:fs'
 import { mkdir, unlink } from "node:fs/promises"
 import db from "../../database-connection/connection.js"
 import fileHandler from '../../handlers/fileHandler.js'
+import { TokenVerify } from '../../middlewares/Auth.js'
 
 const router = Router()
 
-router.post("/files", async (req, res) => {
-  const { handling_success, error, ...infsToRegister } = fileHandler(req)
+router.post("/files", TokenVerify, async (req, res) => {
+  const { handling_success, error, ...infsToRegister } = await fileHandler(req)
 
   if (!handling_success) {
     return res.status(400).json({
       status: "error",
-      msg: "missing required headers (x-user-name, x-user-id, x-file-name)"
+      msg: "error in handling file"
     })
   }
 
@@ -60,7 +61,7 @@ router.post("/files", async (req, res) => {
     }
   })
 
-  WriteFileStream.on("error", async (error) => {
+  WriteFileStream.on("error", async () => {
     await unlink(filePath).catch(() => {})
     return res.status(500).json({
       status: "error",
