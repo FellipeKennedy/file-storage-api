@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken"
 import { compare } from "bcryptjs"
 import db from "../database-connection/connection.js"
 
-export const TokenVerify = (request, response, next) =>{
+export const TokenVerify = async (request, response, next) =>{
   const token = request.cookies.token
   if(!token){
     return response.status(401).json({msg: "invalid ou not found token"})
@@ -10,6 +10,11 @@ export const TokenVerify = (request, response, next) =>{
 
   try{
     const decoded = jwt.verify(token, process.env.JWT_STRING)
+    const blacklisted = await db.query("SELECT 1 FROM blacklist_tokens WHERE jti = $1", [decoded.jti])
+    if(blacklisted.rowCount > 0){
+      return response.status(401).json({status: "revoked", msg: "token already revoked"})
+    }
+
     request.user = decoded
   } catch (err) {
     if(err.name == "TokenExpiredError"){
