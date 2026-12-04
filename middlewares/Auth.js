@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken"
 import { compare } from "bcryptjs"
 import db from "../database-connection/connection.js"
+import { request, response } from "express"
 
 export const TokenVerify = async (request, response, next) =>{
   const token = request.cookies.token
@@ -65,4 +66,26 @@ export const LoginVerify = async (request, response, next) => {
   } catch (err) {
     return response.status(500).json({ status: "error", msg: "server error, try again later" })
   }
+}
+
+export const FileDeleteVerify = async (request, response, next) => {
+  const fileID = request.params?.id
+
+  if (!fileID){
+    return response.status(400).json({status: "error", msg: "fileID required!"})
+  }
+
+  const fileExists = await db.query("SELECT * FROM files WHERE id = $1", [fileID])
+
+  if (fileExists.rowCount == 0){
+    return response.status(404).json({status: "error", msg: "file does not exists"})
+  }
+  
+  const userID = request.user?.id
+
+  if (fileExists.rows[0].user_id !== userID){
+    return response.status(401).json({status: "err", msg: "Unauthorized!"})
+  }
+
+  next()
 }
