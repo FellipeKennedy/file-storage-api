@@ -154,7 +154,16 @@ curl -X POST http://localhost:3000/files \
 
 O arquivo é salvo em `cloud/<username>/<file_name>` e os metadados vão para a tabela `files`. O nome é sanitizado para evitar path traversal. A rota responde `201` quando o arquivo é gravado e registrado no banco.
 
-Não existem endpoints para listar, baixar ou apagar um arquivo individual. O `fileDelete.js` está vazio, então a única remoção de arquivos acontece junto com a exclusão da conta.
+### `DELETE /files/:id`
+
+Rota autenticada. Remove o arquivo do disco e depois apaga o registro em `files`. Só o dono pode apagar: o `user_id` da linha precisa ser igual ao `id` do usuário do token.
+
+```bash
+curl -X DELETE http://localhost:3000/files/866a52a9-3bd7-431c-9bab-4b353efe86b1 \
+  -b "token=<jwt>"
+```
+
+O caminho vem de `files.path` e é resolvido a partir da raiz do projeto. A rota responde `204` quando termina, `401` se o arquivo pertence a outro usuário e `404` se o id não existir. Se o arquivo já tiver sumido do disco, o `unlink` falha e a resposta é `500`, mas o registro permanece no banco.
 
 ## Autenticação
 
@@ -196,7 +205,8 @@ A foreign key de `files.user_id` não tem `ON DELETE CASCADE`. Por isso a rota d
 - O cookie usa `sameSite: true` e não define `secure`, o que é aceitável em HTTP local mas precisa de ajuste atrás de HTTPS.
 - Não existe refresh token. Quando o token expira, é preciso fazer login de novo.
 - O username vem do email. Dois emails com o mesmo trecho antes do `@` colidem na constraint única e retornam erro.
-- O caminho salvo em `files.path` é `/cloud/...`, enquanto o arquivo em disco fica em `./cloud/...`. O campo é apenas informativo e não é usado para leitura.
+- O caminho salvo em `files.path` é `/cloud/...`, enquanto o arquivo em disco fica em `./cloud/...`. O campo é usado para localizar o arquivo na exclusão, mas não há leitura nem download.
+- A exclusão remove o arquivo do disco antes de apagar a linha do banco e não usa transação. Se o `DELETE` falhar depois do `unlink`, o registro fica apontando para um arquivo que não existe mais.
 - Não há paginação, listagem de arquivos, testes automatizados nem rate limiting.
 - A blacklist cresce enquanto os tokens estão válidos. A limpeza periódica resolve isso, mas depende de a aplicação continuar rodando.
 
