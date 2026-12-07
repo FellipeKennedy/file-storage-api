@@ -27,7 +27,12 @@ router.post("/users", async(req, res)=>{
   try {
     user.password = await hash(user.password, 10)
 
-    await db.query("INSERT INTO users(id, username, email, password) VALUES($1, $2, $3, $4)", Object.values(user))
+    await db.query("INSERT INTO users(id, username, email, password) VALUES($1, $2, $3, $4)", [
+      user.user_id,
+      user.username,
+      user.email,
+      user.password
+    ])
 
     return res.status(201).json({
       status: "ok",
