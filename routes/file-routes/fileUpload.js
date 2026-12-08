@@ -2,13 +2,13 @@ import { Router } from "express"
 import { createWriteStream } from 'node:fs'
 import { mkdir, unlink } from "node:fs/promises"
 import db from "../../database-connection/connection.js"
-import fileHandler from '../../handlers/fileHandler.js'
+import { createFileHandler } from '../../handlers/fileHandler.js'
 import { TokenVerify } from '../../middlewares/Auth.js'
 
 const router = Router()
 
 router.post("/files", TokenVerify, async (req, res) => {
-  const { handling_success, error, ...infsToRegister } = await fileHandler(req)
+  const { handling_success, error, ...infsToRegister } = await createFileHandler(req)
 
   if (!handling_success) {
     return res.status(400).json({

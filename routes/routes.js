@@ -5,6 +5,7 @@ import sigupRoute from "./user-routes/signup.js"
 import authLoginRoute from "./user-routes/auth-login.js"
 import deleteUserRoute from "./user-routes/delete.js"
 import logoutRoute from "./user-routes/logout.js"
+import getFileRoute from "./file-routes/fileList.js"
 
 const router = Router()
 
@@ -14,5 +15,6 @@ router.use(sigupRoute)
 router.use(authLoginRoute)
 router.use(deleteUserRoute)
 router.use(logoutRoute)
+router.use(getFileRoute)
 
 export default router

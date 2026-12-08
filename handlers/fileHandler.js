@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import db from '../database-connection/connection.js'
 
-const fileHandler = async (request) => {
+export const createFileHandler = async (request) => {
   try {
     const query = await db.query("SELECT id, username FROM users WHERE id = $1", [request.user.id])
     const user = query.rows[0]
@@ -38,5 +38,3 @@ const fileHandler = async (request) => {
     }
   }
 }
-
-export default fileHandler

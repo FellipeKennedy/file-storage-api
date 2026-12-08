@@ -1,7 +1,6 @@
 import jwt from "jsonwebtoken"
 import { compare } from "bcryptjs"
 import db from "../database-connection/connection.js"
-import { request, response } from "express"
 
 export const TokenVerify = async (request, response, next) =>{
   const token = request.cookies.token
