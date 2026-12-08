@@ -2,7 +2,7 @@ import { Router } from "express"
 import { createWriteStream } from 'node:fs'
 import { mkdir, unlink } from "node:fs/promises"
 import db from "../../database-connection/connection.js"
-import { createFileHandler } from '../../handlers/fileHandler.js'
+import { createFileHandler, detectMimeType } from '../../handlers/fileHandler.js'
 import { TokenVerify } from '../../middlewares/Auth.js'
 
 const router = Router()
@@ -36,13 +36,16 @@ router.post("/files", TokenVerify, async (req, res) => {
 
   WriteFileStream.on("finish", async () => {
     try {
+      const detectedMimeType = await detectMimeType(filePath)
+      const mimeType = detectedMimeType || infsToRegister.mime_type
+
       await db.query(
         "INSERT INTO files(id, user_id, file_name, mime_type, size, path) VALUES ($1, $2, $3, $4, $5, $6)",
         [
           infsToRegister.id,
           infsToRegister.user_id,
           infsToRegister.file_name,
-          infsToRegister.mime_type,
+          mimeType,
           infsToRegister.size,
           infsToRegister.path
         ]

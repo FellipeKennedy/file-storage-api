@@ -1,5 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import { fileTypeFromFile } from 'file-type'
 import db from '../database-connection/connection.js'
+
+export const detectMimeType = async (filePath) => {
+  try {
+    const mime_detect = await fileTypeFromFile(filePath)
+    return mime_detect ? mime_detect.mime : null
+  } catch (err) {
+    console.log(err)
+    return null
+  }
+}
 
 export const createFileHandler = async (request) => {
   try {
