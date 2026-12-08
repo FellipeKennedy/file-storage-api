@@ -154,6 +154,53 @@ curl -X POST http://localhost:3000/files \
 
 O arquivo é salvo em `cloud/<username>/<file_name>` e os metadados vão para a tabela `files`. O nome é sanitizado para evitar path traversal. A rota responde `201` quando o arquivo é gravado e registrado no banco.
 
+### `GET /files`
+
+Rota autenticada. Lista apenas os arquivos do usuário do token, com paginação e ordenação.
+
+```bash
+curl "http://localhost:3000/files?limit=10&offset=0&sort=file_name&order=asc" \
+  -b "token=<jwt>"
+```
+
+Parâmetros de query:
+
+| Parâmetro | Valores | Padrão |
+| --- | --- | --- |
+| `limit` | inteiro de `1` a `20` | `10` |
+| `offset` | inteiro `>= 0` | `0` |
+| `sort` | `size`, `type`, `file_name` | `size` |
+| `order` | `asc`, `desc` (sem diferenciar maiúsculas) | `desc` |
+
+`type` ordena por `mime_type`. Valores inválidos caem no padrão, e `limit` acima de `20` é ajustado para `20`. A ordenação usa `NULLS LAST` e desempata por `id`, então a paginação é estável. A resposta é:
+
+```json
+{
+  "files": [
+    {
+      "id": "866a52a9-3bd7-431c-9bab-4b353efe86b1",
+      "user_id": "35b5bfc2-de64-4c41-8dda-ad8f23f4f244",
+      "file_name": "contrato.pdf",
+      "mime_type": "application/pdf",
+      "size": "13407",
+      "path": "/cloud/ana/contrato.pdf"
+    }
+  ]
+}
+```
+
+### `GET /files/:id`
+
+Rota autenticada. Faz o download do arquivo em streaming, direto do disco. Só o dono pode acessar.
+
+```bash
+curl http://localhost:3000/files/866a52a9-3bd7-431c-9bab-4b353efe86b1 \
+  -b "token=<jwt>" \
+  -o contrato.pdf
+```
+
+A resposta vem com `Content-Type` baseado em `files.mime_type` e `Content-Disposition: inline; filename="<file_name>"`. Retorna `200` com o conteúdo, `401` se o arquivo pertence a outro usuário, `404` se o id não existir ou se a linha existir mas o arquivo tiver sumido do disco, e `400` se o id não for um UUID válido.
+
 ### `DELETE /files/:id`
 
 Rota autenticada. Remove o arquivo do disco e depois apaga o registro em `files`. Só o dono pode apagar: o `user_id` da linha precisa ser igual ao `id` do usuário do token.
@@ -163,7 +210,7 @@ curl -X DELETE http://localhost:3000/files/866a52a9-3bd7-431c-9bab-4b353efe86b1 
   -b "token=<jwt>"
 ```
 
-O caminho vem de `files.path` e é resolvido a partir da raiz do projeto. A rota responde `204` quando termina, `401` se o arquivo pertence a outro usuário e `404` se o id não existir. Se o arquivo já tiver sumido do disco, o `unlink` falha e a resposta é `500`, mas o registro permanece no banco.
+O caminho vem de `files.path` e é resolvido a partir da raiz do projeto. A rota responde `204` quando termina, `400` se o id não for um UUID válido, `401` se o arquivo pertence a outro usuário e `404` se o id não existir. Se o arquivo já tiver sumido do disco, o `unlink` falha e a resposta é `500`, mas o registro permanece no banco.
 
 ## Autenticação
 
@@ -205,11 +252,12 @@ A foreign key de `files.user_id` não tem `ON DELETE CASCADE`. Por isso a rota d
 - O cookie usa `sameSite: true` e não define `secure`, o que é aceitável em HTTP local mas precisa de ajuste atrás de HTTPS.
 - Não existe refresh token. Quando o token expira, é preciso fazer login de novo.
 - O username vem do email. Dois emails com o mesmo trecho antes do `@` colidem na constraint única e retornam erro.
-- O caminho salvo em `files.path` é `/cloud/...`, enquanto o arquivo em disco fica em `./cloud/...`. O campo é usado para localizar o arquivo na exclusão, mas não há leitura nem download.
+- O caminho salvo em `files.path` é `/cloud/...`, enquanto o arquivo em disco fica em `./cloud/...`. O campo é resolvido a partir da raiz do projeto na exclusão e no download.
 - A exclusão remove o arquivo do disco antes de apagar a linha do banco e não usa transação. Se o `DELETE` falhar depois do `unlink`, o registro fica apontando para um arquivo que não existe mais.
-- Não há paginação, listagem de arquivos, testes automatizados nem rate limiting.
+- `files.size` é gravado a partir do `Content-Length` do upload e não é recalculado depois. Se o arquivo em disco mudar, o valor listado pode ficar desatualizado.
+- Não há testes automatizados nem rate limiting.
 - A blacklist cresce enquanto os tokens estão válidos. A limpeza periódica resolve isso, mas depende de a aplicação continuar rodando.
 
 ## Próximos passos
 
-Seria natural adicionar download e listagem de arquivos, limitar o tamanho do upload e criar uma migration para o índice em `files.user_id`, que hoje não existe e é usado na exclusão de contas. Também vale trocar a aplicação manual das migrations por um runner simples quando o número de arquivos começar a crescer.
+Seria natural limitar o tamanho do upload, validar o tipo do arquivo e criar uma migration para o índice em `files.user_id`, que hoje não existe e é usado na listagem e na exclusão de contas. Também vale trocar a aplicação manual das migrations por um runner simples quando o número de arquivos começar a crescer.

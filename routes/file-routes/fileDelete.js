@@ -1,12 +1,12 @@
 import { unlink } from "fs/promises"
-import { TokenVerify, FileDeleteVerify } from "../../middlewares/Auth.js"
+import { TokenVerify, FileAccessVerify } from "../../middlewares/Auth.js"
 import db from "../../database-connection/connection.js"
 import { Router } from "express"
 import { join } from "path"
 
 const router = Router()
 
-router.delete("/files/:id", TokenVerify, FileDeleteVerify, async (req, res)=>{
+router.delete("/files/:id", TokenVerify, FileAccessVerify, async (req, res)=>{
   const fileID = req.params?.id
 
   try{ 

@@ -67,11 +67,17 @@ export const LoginVerify = async (request, response, next) => {
   }
 }
 
-export const FileDeleteVerify = async (request, response, next) => {
+export const FileAccessVerify = async (request, response, next) => {
   const fileID = request.params?.id
 
   if (!fileID){
     return response.status(400).json({status: "error", msg: "fileID required!"})
+  }
+
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+  if (!uuidPattern.test(fileID)){
+    return response.status(400).json({status: "error", msg: "invalid file id"})
   }
 
   const fileExists = await db.query("SELECT * FROM files WHERE id = $1", [fileID])
@@ -85,6 +91,8 @@ export const FileDeleteVerify = async (request, response, next) => {
   if (fileExists.rows[0].user_id !== userID){
     return response.status(401).json({status: "err", msg: "Unauthorized!"})
   }
+
+  request.file = fileExists.rows[0]
 
   next()
 }
