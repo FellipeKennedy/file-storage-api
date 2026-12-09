@@ -7,7 +7,7 @@ import cors from 'cors'
 
 // configurations
 const app = e()
-app.use(cors())
+app.use(cors({origin: "http://localhost:3000", credentials: true}))
 app.use(e.json())
 app.use(cookieParser())
 app.use(routes)
