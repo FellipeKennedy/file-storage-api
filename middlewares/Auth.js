@@ -59,8 +59,10 @@ export const LoginVerify = async (request, response, next) => {
         msg: "invalid credentials"
       })
     }
+    
+    const { id, username, email } = user
 
-    request.user = user
+    request.user = { id, username, email}
     next()
   } catch (err) {
     return response.status(500).json({ status: "error", msg: "server error, try again later" })
