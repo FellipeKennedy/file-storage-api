@@ -15,8 +15,7 @@ export const TokenVerify = async (request, response, next) =>{
       return response.status(401).json({status: "revoked", msg: "token already revoked"})
     }
 
-    const { id, username, email } = decoded
-    request.user = { id, username, email }
+    request.user = { id: decoded.id, username: decoded.username, email: decoded.email }
   } catch (err) {
     if(err.name == "TokenExpiredError"){
       return response.status(401).json({status: "expired", err: "expired token"})
@@ -61,9 +60,7 @@ export const LoginVerify = async (request, response, next) => {
       })
     }
     
-    const { id, username, email } = user
-
-    request.user = { id, username, email}
+    request.user = { id: user.id, username: user.username, email: user.email }
     next()
   } catch (err) {
     return response.status(500).json({ status: "error", msg: "server error, try again later" })
